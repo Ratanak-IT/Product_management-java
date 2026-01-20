@@ -1,3 +1,7 @@
+// package dao;
+// ProductDAO.java
+// Implementation of IProductDAO
+// Handles database operations for Product using PostgreSQL
 package dao;
 
 import config.DBConnection;
@@ -16,167 +20,187 @@ public class ProductDAO implements IProductDAO {
 
     @Override
     public void addProduct(Product p) throws SQLException {
+        // Validate product before insertion (basic checks)
+        validateProduct(p);
+
         String sql = """
                 INSERT INTO product(product_code, product_name, category, price, cost_price, quantity, status, description)
                 VALUES(?,?,?,?,?,?,?,?)
                 """;
-        PreparedStatement stmt = conn.prepareStatement(sql);
-        stmt.setString(1, p.getProductCode());
-        stmt.setString(2, p.getProductName());
-        stmt.setString(3, p.getCategory());
-        stmt.setDouble(4, p.getPrice());
-        stmt.setDouble(5, p.getCostPrice());
-        stmt.setInt(6, p.getQuantity());
-        stmt.setBoolean(7, p.isStatus());
-        stmt.setString(8, p.getDescription());
-        stmt.executeUpdate();
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, p.getProductCode());
+            stmt.setString(2, p.getProductName());
+            stmt.setString(3, p.getCategory());
+            stmt.setDouble(4, p.getPrice());
+            stmt.setDouble(5, p.getCostPrice());
+            stmt.setInt(6, p.getQuantity());
+            stmt.setBoolean(7, p.isStatus());
+            stmt.setString(8, p.getDescription());
+            stmt.executeUpdate();
+        }
     }
 
     @Override
     public List<Product> listProducts(int page, int pageSize, String sortBy, boolean asc) throws SQLException {
+        // Validate pagination parameters
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 10; // Default size
+
         String order = asc ? " ASC" : " DESC";
         String sql = "SELECT * FROM product ORDER BY " + sortBy + order + " LIMIT ? OFFSET ?";
         int offset = (page - 1) * pageSize;
-        PreparedStatement stmt = conn.prepareStatement(sql);
-        stmt.setInt(1, pageSize);
-        stmt.setInt(2, offset);
-        ResultSet rs = stmt.executeQuery();
-        List<Product> list = new ArrayList<>();
-        while (rs.next()) {
-            Product p = new Product();
-            p.setProductId(rs.getInt("product_id"));
-            p.setProductCode(rs.getString("product_code"));
-            p.setProductName(rs.getString("product_name"));
-            p.setCategory(rs.getString("category"));
-            p.setPrice(rs.getDouble("price"));
-            p.setCostPrice(rs.getDouble("cost_price"));
-            p.setQuantity(rs.getInt("quantity"));
-            p.setStatus(rs.getBoolean("status"));
-            p.setDescription(rs.getString("description"));
-            list.add(p);
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, pageSize);
+            stmt.setInt(2, offset);
+            try (ResultSet rs = stmt.executeQuery()) {
+                List<Product> list = new ArrayList<>();
+                while (rs.next()) {
+                    Product p = mapResultSetToProduct(rs);
+                    list.add(p);
+                }
+                return list;
+            }
         }
-        return list;
     }
 
     @Override
     public int countProducts() throws SQLException {
         String sql = "SELECT COUNT(*) FROM product";
-        Statement st = conn.createStatement();
-        ResultSet rs = st.executeQuery(sql);
-        if (rs.next()) {
-            return rs.getInt(1);
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+            return 0;
         }
-        return 0;
     }
 
     @Override
     public Product getProductById(int productId) throws SQLException {
+        if (productId <= 0) throw new IllegalArgumentException("Invalid product ID");
+
         String sql = "SELECT * FROM product WHERE product_id=?";
-        PreparedStatement stmt = conn.prepareStatement(sql);
-        stmt.setInt(1, productId);
-        ResultSet rs = stmt.executeQuery();
-        if (rs.next()) {
-            Product p = new Product();
-            p.setProductId(rs.getInt("product_id"));
-            p.setProductCode(rs.getString("product_code"));
-            p.setProductName(rs.getString("product_name"));
-            p.setCategory(rs.getString("category"));
-            p.setPrice(rs.getDouble("price"));
-            p.setCostPrice(rs.getDouble("cost_price"));
-            p.setQuantity(rs.getInt("quantity"));
-            p.setStatus(rs.getBoolean("status"));
-            p.setDescription(rs.getString("description"));
-            return p;
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, productId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapResultSetToProduct(rs);
+                }
+                return null;
+            }
         }
-        return null;
     }
 
     @Override
     public void updateProduct(Product p) throws SQLException {
+        // Validate product before update
+        validateProduct(p);
+        if (p.getProductId() == null || p.getProductId() <= 0) throw new IllegalArgumentException("Invalid product ID for update");
+
         String sql = """
                 UPDATE product
                 SET product_code=?, product_name=?, category=?, price=?, cost_price=?, quantity=?, status=?, description=?
                 WHERE product_id=?
                 """;
-        PreparedStatement stmt = conn.prepareStatement(sql);
-        stmt.setString(1, p.getProductCode());
-        stmt.setString(2, p.getProductName());
-        stmt.setString(3, p.getCategory());
-        stmt.setDouble(4, p.getPrice());
-        stmt.setDouble(5, p.getCostPrice());
-        stmt.setInt(6, p.getQuantity());
-        stmt.setBoolean(7, p.isStatus());
-        stmt.setString(8, p.getDescription());
-        stmt.setInt(9, p.getProductId());
-        stmt.executeUpdate();
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, p.getProductCode());
+            stmt.setString(2, p.getProductName());
+            stmt.setString(3, p.getCategory());
+            stmt.setDouble(4, p.getPrice());
+            stmt.setDouble(5, p.getCostPrice());
+            stmt.setInt(6, p.getQuantity());
+            stmt.setBoolean(7, p.isStatus());
+            stmt.setString(8, p.getDescription());
+            stmt.setInt(9, p.getProductId());
+            stmt.executeUpdate();
+        }
     }
 
     @Override
     public void deleteProduct(int productId) throws SQLException {
+        if (productId <= 0) throw new IllegalArgumentException("Invalid product ID");
+
         String sql = "DELETE FROM product WHERE product_id=?";
-        PreparedStatement stmt = conn.prepareStatement(sql);
-        stmt.setInt(1, productId);
-        stmt.executeUpdate();
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, productId);
+            stmt.executeUpdate();
+        }
     }
 
     @Override
     public void updateStock(int productId, int quantitySold) throws SQLException {
+        if (productId <= 0 || quantitySold <= 0) throw new IllegalArgumentException("Invalid product ID or quantity");
+
         String sql = """
                 UPDATE product
                 SET quantity = quantity - ?,
                     status = CASE WHEN quantity - ? <= 0 THEN false ELSE true END
                 WHERE product_id = ?
                 """;
-        PreparedStatement stmt = conn.prepareStatement(sql);
-        stmt.setInt(1, quantitySold);
-        stmt.setInt(2, quantitySold);
-        stmt.setInt(3, productId);
-        stmt.executeUpdate();
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, quantitySold);
+            stmt.setInt(2, quantitySold);
+            stmt.setInt(3, productId);
+            stmt.executeUpdate();
+        }
     }
 
     @Override
     public List<Product> searchByCode(String code) throws SQLException {
+        if (code == null || code.isEmpty()) throw new IllegalArgumentException("Search code cannot be empty");
+
         String sql = "SELECT * FROM product WHERE product_code LIKE ?";
-        PreparedStatement stmt = conn.prepareStatement(sql);
-        stmt.setString(1, "%" + code + "%");
-        ResultSet rs = stmt.executeQuery();
-        List<Product> list = new ArrayList<>();
-        while (rs.next()) {
-            Product p = new Product();
-            p.setProductId(rs.getInt("product_id"));
-            p.setProductCode(rs.getString("product_code"));
-            p.setProductName(rs.getString("product_name"));
-            p.setCategory(rs.getString("category"));
-            p.setPrice(rs.getDouble("price"));
-            p.setCostPrice(rs.getDouble("cost_price"));
-            p.setQuantity(rs.getInt("quantity"));
-            p.setStatus(rs.getBoolean("status"));
-            p.setDescription(rs.getString("description"));
-            list.add(p);
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, "%" + code + "%");
+            try (ResultSet rs = stmt.executeQuery()) {
+                List<Product> list = new ArrayList<>();
+                while (rs.next()) {
+                    list.add(mapResultSetToProduct(rs));
+                }
+                return list;
+            }
         }
-        return list;
     }
 
     @Override
     public List<Product> searchByCategory(String category) throws SQLException {
+        if (category == null || category.isEmpty()) throw new IllegalArgumentException("Search category cannot be empty");
+
         String sql = "SELECT * FROM product WHERE category LIKE ?";
-        PreparedStatement stmt = conn.prepareStatement(sql);
-        stmt.setString(1, "%" + category + "%");
-        ResultSet rs = stmt.executeQuery();
-        List<Product> list = new ArrayList<>();
-        while (rs.next()) {
-            Product p = new Product();
-            p.setProductId(rs.getInt("product_id"));
-            p.setProductCode(rs.getString("product_code"));
-            p.setProductName(rs.getString("product_name"));
-            p.setCategory(rs.getString("category"));
-            p.setPrice(rs.getDouble("price"));
-            p.setCostPrice(rs.getDouble("cost_price"));
-            p.setQuantity(rs.getInt("quantity"));
-            p.setStatus(rs.getBoolean("status"));
-            p.setDescription(rs.getString("description"));
-            list.add(p);
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, "%" + category + "%");
+            try (ResultSet rs = stmt.executeQuery()) {
+                List<Product> list = new ArrayList<>();
+                while (rs.next()) {
+                    list.add(mapResultSetToProduct(rs));
+                }
+                return list;
+            }
         }
-        return list;
+    }
+
+    // Helper method to map ResultSet to Product object
+    private Product mapResultSetToProduct(ResultSet rs) throws SQLException {
+        Product p = new Product();
+        p.setProductId(rs.getInt("product_id"));
+        p.setProductCode(rs.getString("product_code"));
+        p.setProductName(rs.getString("product_name"));
+        p.setCategory(rs.getString("category"));
+        p.setPrice(rs.getDouble("price"));
+        p.setCostPrice(rs.getDouble("cost_price"));
+        p.setQuantity(rs.getInt("quantity"));
+        p.setStatus(rs.getBoolean("status"));
+        p.setDescription(rs.getString("description"));
+        return p;
+    }
+
+    // Validation helper for product fields
+    private void validateProduct(Product p) {
+        if (p.getProductCode() == null || p.getProductCode().isEmpty()) throw new IllegalArgumentException("Product code cannot be empty");
+        if (p.getProductName() == null || p.getProductName().isEmpty()) throw new IllegalArgumentException("Product name cannot be empty");
+        if (p.getCategory() == null || p.getCategory().isEmpty()) throw new IllegalArgumentException("Category cannot be empty");
+        if (p.getPrice() <= 0) throw new IllegalArgumentException("Price must be positive");
+        if (p.getCostPrice() <= 0) throw new IllegalArgumentException("Cost price must be positive");
+        if (p.getQuantity() < 0) throw new IllegalArgumentException("Quantity cannot be negative");
     }
 }

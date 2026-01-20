@@ -1,3 +1,7 @@
+// package model;
+// Sale.java
+// Model class for Sale
+// Represents a sale entity with getters and setters
 package model;
 
 import java.sql.Timestamp;
@@ -11,9 +15,11 @@ public class Sale {
     private String saler;
     private Timestamp saleDate;
 
+    // Default constructor
     public Sale() {
     }
 
+    // Constructor for creating a new sale (without ID and date)
     public Sale(int productId, int quantity, double discount, String customer, String saler) {
         this.productId = productId;
         this.quantity = quantity;
@@ -22,7 +28,7 @@ public class Sale {
         this.saler = saler;
     }
 
-    // Getters & Setters
+    // Getters and Setters
     public int getSaleId() {
         return saleId;
     }

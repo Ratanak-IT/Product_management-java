@@ -1,16 +1,17 @@
 // App.java
+
 import model.Product;
 import service.AuthService;
-import service.ProductService;
-import service.SaleService;
+import service.ProductServiceImpl;
+import service.SaleServiceImpl;
 
 import java.util.Scanner;
 
 public class App {
 
     private static final Scanner sc = new Scanner(System.in);
-    private static final ProductService productService = new ProductService();
-    private static final SaleService saleService = new SaleService();
+    private static final ProductServiceImpl productService = new ProductServiceImpl();
+    private static final SaleServiceImpl saleService = new SaleServiceImpl();
 
     // ─── Pagination & sorting state ───
     private static int currentPage = 1;
@@ -45,17 +46,11 @@ public class App {
         do {
             printHeader();
 
-            System.out.println("1.  List Products");
-            System.out.println("2.  Sort Product");
-            System.out.println("3.  Add Product");
-            System.out.println("4.  Update Product");
-            System.out.println("5.  Delete Product");
-            System.out.println("6.  Search by Code");
-            System.out.println("7.  Search by Category");
-            System.out.println("8.  Sell Product");
-            System.out.println("9.  Total Revenue per Product");
-            System.out.println("10. Daily Profit Report");
-            System.out.println("0.  Logout & Exit");
+            if (AuthService.isAdmin()) {
+                showAdminMenu();
+            } else {
+                showSaleMenu();
+            }
 
             System.out.print("\nEnter choice: ");
             choice = safeReadInt(-1);
@@ -81,35 +76,62 @@ public class App {
         System.out.println("──────────────────────────────────────────────");
     }
 
+    private static void showAdminMenu() {
+        System.out.println("1.  List Products");
+        System.out.println("2.  Sort Product");
+        System.out.println("3.  Add Product");
+        System.out.println("4.  Update Product");
+        System.out.println("5.  Delete Product");
+        System.out.println("6.  Search by Code");
+        System.out.println("7.  Search by Category");
+        System.out.println("8.  Sell Product");
+        System.out.println("9.  Total Revenue per Product");
+        System.out.println("10. Daily Profit Report");
+        System.out.println("0.  Logout & Exit");
+    }
+
+    private static void showSaleMenu() {
+        System.out.println("1.  List Products");
+        System.out.println("2.  Sort Product");
+        System.out.println("3.  Search by Code");
+        System.out.println("4.  Search by Category");
+        System.out.println("5.  Sell Product");
+        System.out.println("0.  Logout & Exit");
+    }
+
     private static void handleAdminChoice(int choice) {
         switch (choice) {
-            case 1  -> showProductList();
-            case 2  -> changeSortAndShowList();
-            case 3  -> addProduct();
-            case 4  -> updateProduct();
-            case 5  -> deleteProduct();
-            case 6  -> searchByCode();
-            case 7  -> searchByCategory();
-            case 8  -> sellProduct();
-            case 9  -> saleService.showTotalRevenue();
+            case 1 -> showProductList();
+            case 2 -> changeSortAndShowList();
+            case 3 -> addProduct();
+            case 4 -> updateProduct();
+            case 5 -> deleteProduct();
+            case 6 -> searchByCode();
+            case 7 -> searchByCategory();
+            case 8 -> sellProduct();
+            case 9 -> saleService.showTotalRevenuePerProduct();
             case 10 -> saleService.showDailyProfit();
-            case 0  -> {}
+            case 0 -> {
+            }
             default -> System.out.println("Invalid choice.");
         }
     }
 
     private static void handleSaleChoice(int choice) {
         switch (choice) {
-            case 1  -> showProductList();
-            case 2  -> changeSortAndShowList();
-            case 8  -> sellProduct();
-            case 0  -> {}
-            default -> System.out.println("Invalid choice. (Limited access)");
+            case 1 -> showProductList();
+            case 2 -> changeSortAndShowList();
+            case 3 -> searchByCode();
+            case 4 -> searchByCategory();
+            case 5 -> sellProduct();
+            case 0 -> {
+            }
+            default -> System.out.println("Invalid choice. Please select a valid option.");
         }
     }
 
     // ─────────────────────────────────────────────
-    //  1. List Products  +  navigation loop
+    //  List Products + navigation loop
     // ─────────────────────────────────────────────
 
     private static void showProductList() {
@@ -127,16 +149,19 @@ public class App {
 
             switch (cmd) {
                 case "n" -> currentPage++;
-                case "p" -> { if (currentPage > 1) currentPage--; else System.out.println("Already page 1."); }
+                case "p" -> {
+                    if (currentPage > 1) currentPage--;
+                    else System.out.println("Already page 1.");
+                }
                 case "s" -> changeSortAndShowList();
                 case "q" -> browsing = false;
-                default  -> System.out.println("Unknown command.");
+                default -> System.out.println("Unknown command.");
             }
         }
     }
 
     // ─────────────────────────────────────────────
-    //  2. Sort Product  → change + auto show list
+    //  Sort Product → change + auto show list
     // ─────────────────────────────────────────────
 
     private static void changeSortAndShowList() {
@@ -165,66 +190,102 @@ public class App {
     }
 
     // ─────────────────────────────────────────────
-    //  3. Add Product
+    //  Add Product (Admin only)
     // ─────────────────────────────────────────────
 
     private static void addProduct() {
-        if (!AuthService.isAdmin()) { System.out.println("Admin only"); return; }
+        if (!AuthService.isAdmin()) {
+            System.out.println("Admin only");
+            return;
+        }
 
         System.out.println("\nAdd Product");
-        System.out.print("Code        : "); String code = sc.nextLine().trim();
-        System.out.print("Name        : "); String name = sc.nextLine().trim();
-        System.out.print("Category    : "); String cat  = sc.nextLine().trim();
-        System.out.print("Price       : "); double price = safeReadDouble(0);
-        System.out.print("Cost Price  : "); double cost  = safeReadDouble(0);
-        System.out.print("Quantity    : "); int qty   = safeReadInt(0);
-        System.out.print("Status      : "); boolean status = safeReadBoolean(true);
-        System.out.print("Description : "); String desc = sc.nextLine().trim();
+        System.out.print("Code        : ");
+        String code = sc.nextLine().trim();
+        System.out.print("Name        : ");
+        String name = sc.nextLine().trim();
+        System.out.print("Category    : ");
+        String cat = sc.nextLine().trim();
+        System.out.print("Price       : ");
+        double price = safeReadDouble(0);
+        System.out.print("Cost Price  : ");
+        double cost = safeReadDouble(0);
+        System.out.print("Quantity    : ");
+        int qty = safeReadInt(0);
+        System.out.print("Status      : ");
+        boolean status = safeReadBoolean(true);
+        System.out.print("Description : ");
+        String desc = sc.nextLine().trim();
 
         Product p = new Product(code, name, cat, price, cost, qty, status, desc);
         productService.addProduct(p);
     }
 
     // ─────────────────────────────────────────────
-    //  4. Update Product
+    //  Update Product (Admin only)
     // ─────────────────────────────────────────────
 
     private static void updateProduct() {
-        if (!AuthService.isAdmin()) { System.out.println("Admin only"); return; }
+        if (!AuthService.isAdmin()) {
+            System.out.println("Admin only");
+            return;
+        }
 
         System.out.print("Product ID: ");
         int id = safeReadInt(-1);
         Product p = productService.getProductById(id);
-        if (p == null) { System.out.println("Not found"); return; }
+        if (p == null) {
+            System.out.println("Not found");
+            return;
+        }
 
         System.out.println("\nUpdate (leave blank = keep current)");
 
         String input;
-        System.out.print("Code        (" + p.getProductCode() + "): "); input = sc.nextLine().trim(); if (!input.isEmpty()) p.setProductCode(input);
-        System.out.print("Name        (" + p.getProductName() + "): "); input = sc.nextLine().trim(); if (!input.isEmpty()) p.setProductName(input);
-        System.out.print("Category    (" + p.getCategory()    + "): "); input = sc.nextLine().trim(); if (!input.isEmpty()) p.setCategory(input);
-        System.out.print("Price       (" + p.getPrice()       + "): "); input = sc.nextLine().trim(); if (!input.isEmpty()) p.setPrice(Double.parseDouble(input));
-        System.out.print("Cost Price  (" + p.getCostPrice()   + "): "); input = sc.nextLine().trim(); if (!input.isEmpty()) p.setCostPrice(Double.parseDouble(input));
-        System.out.print("Quantity    (" + p.getQuantity()    + "): "); input = sc.nextLine().trim(); if (!input.isEmpty()) p.setQuantity(Integer.parseInt(input));
-        System.out.print("Status      (" + p.isStatus()       + "): "); input = sc.nextLine().trim(); if (!input.isEmpty()) p.setStatus(Boolean.parseBoolean(input));
-        System.out.print("Description (" + p.getDescription() + "): "); input = sc.nextLine().trim(); if (!input.isEmpty()) p.setDescription(input);
+        System.out.print("Code        (" + p.getProductCode() + "): ");
+        input = sc.nextLine().trim();
+        if (!input.isEmpty()) p.setProductCode(input);
+        System.out.print("Name        (" + p.getProductName() + "): ");
+        input = sc.nextLine().trim();
+        if (!input.isEmpty()) p.setProductName(input);
+        System.out.print("Category    (" + p.getCategory() + "): ");
+        input = sc.nextLine().trim();
+        if (!input.isEmpty()) p.setCategory(input);
+        System.out.print("Price       (" + p.getPrice() + "): ");
+        input = sc.nextLine().trim();
+        if (!input.isEmpty()) p.setPrice(Double.parseDouble(input));
+        System.out.print("Cost Price  (" + p.getCostPrice() + "): ");
+        input = sc.nextLine().trim();
+        if (!input.isEmpty()) p.setCostPrice(Double.parseDouble(input));
+        System.out.print("Quantity    (" + p.getQuantity() + "): ");
+        input = sc.nextLine().trim();
+        if (!input.isEmpty()) p.setQuantity(Integer.parseInt(input));
+        System.out.print("Status      (" + p.isStatus() + "): ");
+        input = sc.nextLine().trim();
+        if (!input.isEmpty()) p.setStatus(Boolean.parseBoolean(input));
+        System.out.print("Description (" + p.getDescription() + "): ");
+        input = sc.nextLine().trim();
+        if (!input.isEmpty()) p.setDescription(input);
 
         productService.updateProduct(p);
     }
 
     // ─────────────────────────────────────────────
-    //  5. Delete Product
+    //  Delete Product (Admin only)
     // ─────────────────────────────────────────────
 
     private static void deleteProduct() {
-        if (!AuthService.isAdmin()) { System.out.println("Admin only"); return; }
+        if (!AuthService.isAdmin()) {
+            System.out.println("Admin only");
+            return;
+        }
         System.out.print("Product ID: ");
         int id = safeReadInt(-1);
         productService.deleteProduct(id);
     }
 
     // ─────────────────────────────────────────────
-    //  6 & 7. Search
+    //  Search by Code
     // ─────────────────────────────────────────────
 
     private static void searchByCode() {
@@ -232,24 +293,51 @@ public class App {
         productService.searchByCode(sc.nextLine().trim());
     }
 
+    // ─────────────────────────────────────────────
+    //  Search by Category
+    // ─────────────────────────────────────────────
+
     private static void searchByCategory() {
         System.out.print("Category (partial): ");
         productService.searchByCategory(sc.nextLine().trim());
     }
 
     // ─────────────────────────────────────────────
-    //  8. Sell Product
+    //  Sell Product
     // ─────────────────────────────────────────────
 
     private static void sellProduct() {
-        System.out.print("Product ID   : "); int pid = safeReadInt(-1);
-        System.out.print("Quantity     : "); int qty = safeReadInt(1);
-        System.out.print("Discount     : "); double disc = safeReadDouble(0);
-        System.out.print("Customer     : "); String cust = sc.nextLine().trim();
+        System.out.print("Product Code : ");
+        String code = sc.nextLine().trim();
+        if (code.isEmpty()) {
+            System.out.println("× Code cannot be empty");
+            return;
+        }
+
+        System.out.print("Quantity     : ");
+        int qty = safeReadInt(-1);
+        if (qty <= 0) {
+            System.out.println("× Quantity must be positive");
+            return;
+        }
+
+        System.out.print("Discount ($) : ");
+        double disc = safeReadDouble(-1);
+        if (disc < 0) {
+            System.out.println("× Discount cannot be negative");
+            return;
+        }
+
+        System.out.print("Customer     : ");
+        String cust = sc.nextLine().trim();
+        if (cust.isEmpty()) {
+            System.out.println("× Customer name is required");
+            return;
+        }
 
         String saler = AuthService.getCurrentUser().getUsername();
 
-        saleService.sellProduct(pid, qty, disc, cust, saler);
+        saleService.sellProduct(code, qty, disc, cust, saler);
     }
 
     // ─────────────────────────────────────────────
@@ -257,13 +345,19 @@ public class App {
     // ─────────────────────────────────────────────
 
     private static int safeReadInt(int fallback) {
-        try { return Integer.parseInt(sc.nextLine().trim()); }
-        catch (Exception e) { return fallback; }
+        try {
+            return Integer.parseInt(sc.nextLine().trim());
+        } catch (Exception e) {
+            return fallback;
+        }
     }
 
     private static double safeReadDouble(double fallback) {
-        try { return Double.parseDouble(sc.nextLine().trim()); }
-        catch (Exception e) { return fallback; }
+        try {
+            return Double.parseDouble(sc.nextLine().trim());
+        } catch (Exception e) {
+            return fallback;
+        }
     }
 
     private static boolean safeReadBoolean(boolean fallback) {

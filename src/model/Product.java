@@ -1,3 +1,7 @@
+// package model;
+// Product.java
+// Model class for Product
+// Represents a product entity with getters and setters
 package model;
 
 import java.sql.Timestamp;
@@ -15,10 +19,11 @@ public class Product {
     private Timestamp createdAt;
     private Timestamp updatedAt;
 
-    // Constructors
+    // Default constructor
     public Product() {
     }
 
+    // Constructor for creating a new product (without ID and timestamps)
     public Product(String productCode, String productName, String category, Double price, Double costPrice, Integer quantity, Boolean status, String description) {
         this.productCode = productCode;
         this.productName = productName;
@@ -30,7 +35,7 @@ public class Product {
         this.description = description;
     }
 
-    // Getters & Setters
+    // Getters and Setters
     public Integer getProductId() {
         return productId;
     }
