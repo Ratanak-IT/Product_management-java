@@ -59,6 +59,16 @@ public class ProductServiceImpl implements IProductService {
     }
 
     @Override
+    public Product getProductByCode(String code) {
+        try {
+            return productDAO.getProductByCode(code);
+        } catch (SQLException e) {
+            System.out.println("× Error fetching product: " + e.getMessage());
+            return null;
+        }
+    }
+
+    @Override
     public void updateProduct(Product p) {
         try {
             productDAO.updateProduct(p);
@@ -68,15 +78,36 @@ public class ProductServiceImpl implements IProductService {
         }
     }
 
+
     @Override
     public void deleteProduct(int id) {
+
         try {
-            productDAO.deleteProduct(id);
-            System.out.println("→ Product deleted successfully!");
+
+            if (id <= 0) {
+                System.out.println("Invalid product ID!");
+                return;
+            }
+
+            boolean deleted = productDAO.deleteProduct(id);
+
+            if (deleted) {
+                System.out.println("→ Product deleted successfully!");
+            } else {
+                System.out.println("× Product not found!");
+            }
+
+        } catch (IllegalArgumentException e) {
+
+            System.out.println("× " + e.getMessage());
+
         } catch (SQLException e) {
-            System.out.println("× Failed to delete product: " + e.getMessage());
+
+            System.out.println("× Database error: " + e.getMessage());
         }
     }
+
+
 
     @Override
     public void updateStock(int productId, int quantitySold) {

@@ -6,6 +6,7 @@ import service.AuthService;
 import service.ProductServiceImpl;
 import service.SaleServiceImpl;
 
+import java.sql.SQLException;
 import java.util.Scanner;
 
 public class App {
@@ -197,95 +198,217 @@ public class App {
     // ─────────────────────────────────────────────
 
     private static void addProduct() {
+
         if (!AuthService.isAdmin()) {
             System.out.println("Admin only");
             return;
         }
 
         System.out.println("\nAdd Product");
-        System.out.print("Code        : ");
-        String code = sc.nextLine().trim();
-        System.out.print("Name        : ");
-        String name = sc.nextLine().trim();
+
+        // ---------- CODE (REQUIRED) ----------
+        String code;
+        while (true) {
+            System.out.print("Code        : ");
+            code = sc.nextLine().trim();
+            if (!code.isEmpty()) break;
+            System.out.println("Code is required!");
+        }
+
+        // ---------- NAME (REQUIRED) ----------
+        String name;
+        while (true) {
+            System.out.print("Name        : ");
+            name = sc.nextLine().trim();
+            if (!name.isEmpty()) break;
+            System.out.println("Name is required!");
+        }
+
+        // ---------- CATEGORY (OPTIONAL) ----------
         System.out.print("Category    : ");
         String cat = sc.nextLine().trim();
-        System.out.print("Price       : ");
-        double price = safeReadDouble(0);
-        System.out.print("Cost Price  : ");
-        double cost = safeReadDouble(0);
-        System.out.print("Quantity    : ");
-        int qty = safeReadInt(0);
-        System.out.print("Status      : ");
-        boolean status = safeReadBoolean(true);
+        if (cat.isEmpty()) cat = "N/A";
+
+        // ---------- PRICE (REQUIRED) ----------
+        double price;
+        while (true) {
+            System.out.print("Price       : ");
+            price = safeReadDouble(0);
+            if (price > 0) break;
+            System.out.println("Price must be greater than 0!");
+        }
+
+        // ---------- COST PRICE (REQUIRED + VALIDATION) ----------
+        double cost;
+        while (true) {
+            System.out.print("Cost Price  : ");
+            cost = safeReadDouble(0);
+
+            if (cost <= 0) {
+                System.out.println("Cost price must be greater than 0!");
+            }
+            else if (cost > price) {
+                System.out.println("Cost price cannot be greater than selling price!");
+            }
+            else {
+                break;
+            }
+        }
+
+        // ---------- QUANTITY (REQUIRED) ----------
+        int qty;
+        while (true) {
+            System.out.print("Quantity    : ");
+            qty = safeReadInt(0);
+            if (qty >= 0) break;
+            System.out.println("Quantity cannot be negative!");
+        }
+
+        // ---------- STATUS (AUTO) ----------
+        boolean status = qty > 0;
+
+        // ---------- DESCRIPTION (OPTIONAL) ----------
         System.out.print("Description : ");
         String desc = sc.nextLine().trim();
+        if (desc.isEmpty()) desc = "No description";
 
+        // ---------- CREATE PRODUCT ----------
         Product p = new Product(code, name, cat, price, cost, qty, status, desc);
+
         productService.addProduct(p);
     }
+
 
     // ─────────────────────────────────────────────
     //  Update Product (Admin only)
     // ─────────────────────────────────────────────
 
     private static void updateProduct() {
+
         if (!AuthService.isAdmin()) {
             System.out.println("Admin only");
             return;
         }
 
-        System.out.print("Product ID: ");
-        int id = safeReadInt(-1);
-        Product p = productService.getProductById(id);
-        if (p == null) {
-            System.out.println("Not found");
+        System.out.print("Product Code: ");
+        String code = sc.nextLine().trim();
+
+        if (code.isEmpty()) {
+            System.out.println("Code is required!");
             return;
         }
 
-        System.out.println("\nUpdate (leave blank = keep current)");
+        Product p = productService.getProductByCode(code);
+
+        if (p == null) {
+            System.out.println("Product not found!");
+            return;
+        }
+
+        System.out.println("\nUpdate (Press Enter to keep current value)");
 
         String input;
-        System.out.print("Code        (" + p.getProductCode() + "): ");
-        input = sc.nextLine().trim();
-        if (!input.isEmpty()) p.setProductCode(input);
-        System.out.print("Name        (" + p.getProductName() + "): ");
+
+        // ---------- NAME ----------
+        System.out.print("Name (" + p.getProductName() + "): ");
         input = sc.nextLine().trim();
         if (!input.isEmpty()) p.setProductName(input);
-        System.out.print("Category    (" + p.getCategory() + "): ");
+
+        // ---------- CATEGORY ----------
+        System.out.print("Category (" + p.getCategory() + "): ");
         input = sc.nextLine().trim();
         if (!input.isEmpty()) p.setCategory(input);
-        System.out.print("Price       (" + p.getPrice() + "): ");
+
+        // ---------- PRICE ----------
+        System.out.print("Price (" + p.getPrice() + "): ");
         input = sc.nextLine().trim();
-        if (!input.isEmpty()) p.setPrice(Double.parseDouble(input));
-        System.out.print("Cost Price  (" + p.getCostPrice() + "): ");
+        if (!input.isEmpty()) {
+            double price = Double.parseDouble(input);
+            if (price <= 0) {
+                System.out.println("Invalid price!");
+                return;
+            }
+            p.setPrice(price);
+        }
+
+        // ---------- COST PRICE ----------
+        System.out.print("Cost Price (" + p.getCostPrice() + "): ");
         input = sc.nextLine().trim();
-        if (!input.isEmpty()) p.setCostPrice(Double.parseDouble(input));
-        System.out.print("Quantity    (" + p.getQuantity() + "): ");
+        if (!input.isEmpty()) {
+
+            double cost = Double.parseDouble(input);
+
+            if (cost <= 0) {
+                System.out.println("Invalid cost price!");
+                return;
+            }
+
+            if (cost > p.getPrice()) {
+                System.out.println("Cost price cannot be greater than price!");
+                return;
+            }
+
+            p.setCostPrice(cost);
+        }
+
+        // ---------- QUANTITY ----------
+        System.out.print("Quantity (" + p.getQuantity() + "): ");
         input = sc.nextLine().trim();
-        if (!input.isEmpty()) p.setQuantity(Integer.parseInt(input));
-        System.out.print("Status      (" + p.isStatus() + "): ");
-        input = sc.nextLine().trim();
-        if (!input.isEmpty()) p.setStatus(Boolean.parseBoolean(input));
+        if (!input.isEmpty()) {
+
+            int qty = Integer.parseInt(input);
+
+            if (qty < 0) {
+                System.out.println("Quantity cannot be negative!");
+                return;
+            }
+
+            p.setQuantity(qty);
+
+            // auto status
+            p.setStatus(qty > 0);
+        }
+
+        // ---------- DESCRIPTION ----------
         System.out.print("Description (" + p.getDescription() + "): ");
         input = sc.nextLine().trim();
         if (!input.isEmpty()) p.setDescription(input);
 
+        // ---------- SAVE ----------
         productService.updateProduct(p);
     }
+
 
     // ─────────────────────────────────────────────
     //  Delete Product (Admin only)
     // ─────────────────────────────────────────────
 
     private static void deleteProduct() {
+
         if (!AuthService.isAdmin()) {
             System.out.println("Admin only");
             return;
         }
+
         System.out.print("Product ID: ");
         int id = safeReadInt(-1);
+
+        if (id <= 0) {
+            System.out.println("Invalid ID!");
+            return;
+        }
+
+        System.out.print("Confirm delete (Y/N): ");
+        String confirm = sc.nextLine();
+
+        if (!confirm.equalsIgnoreCase("Y")) {
+            System.out.println("Delete cancelled.");
+            return;
+        }
+
         productService.deleteProduct(id);
     }
+
 
     // ─────────────────────────────────────────────
     //  Search by Code
@@ -317,6 +440,20 @@ public class App {
             return;
         }
 
+        // --- Instant check for invalid code ---
+        Product product;
+        try {
+            product = saleService.findProductByCode(code); // call the method that queries DB
+            if (product == null) {
+                System.out.println("× Invalid code: No product found with code '" + code + "'. Sale aborted.");
+                return; // stop immediately
+            }
+        } catch (SQLException e) {
+            System.out.println("× Database error: " + e.getMessage());
+            return;
+        }
+
+        // --- If code is valid, continue asking other info ---
         System.out.print("Quantity     : ");
         int qty = safeReadInt(-1);
         if (qty <= 0) {
@@ -340,8 +477,10 @@ public class App {
 
         String saler = AuthService.getCurrentUser().getUsername();
 
+        // --- Call service to sell ---
         saleService.sellProduct(code, qty, disc, cust, saler);
     }
+
 
     // ─────────────────────────────────────────────
     //  Safe input helpers

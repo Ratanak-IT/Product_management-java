@@ -9,6 +9,7 @@ public interface IProductService {
     List<Product> listProducts(int page, int pageSize, String sortBy, boolean asc);
     int getTotalProductCount();
     Product getProductById(int id);
+    Product getProductByCode(String code);
     void updateProduct(Product p);
     void deleteProduct(int id);
     void updateStock(int productId, int quantitySold);

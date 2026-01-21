@@ -48,7 +48,7 @@ public class BakongVerifier {
 
             JSONObject json = new JSONObject(response.body());
             int responseCode = json.optInt("responseCode", -1);
-            String message = json.optString("responseMessage", "No message");
+//            String message = json.optString("responseMessage", "No message");
 
             if (responseCode == 0) {
                 JSONObject data = json.optJSONObject("data");
@@ -62,7 +62,7 @@ public class BakongVerifier {
                     return true;
                 }
             } else if (responseCode == 1) {
-                System.out.println("Not paid yet: " + message);
+//                System.out.println("Not paid yet: " + message);
                 return false;
             } else {
                 System.out.println("Unexpected Bakong response: " + json.toString(2));

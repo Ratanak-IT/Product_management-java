@@ -8,4 +8,5 @@ public interface ISaleService {
                      String customer, String saler);
     void showTotalRevenuePerProduct();
     void showDailyProfit();
+
 }

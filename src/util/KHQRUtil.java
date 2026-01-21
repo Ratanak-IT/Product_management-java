@@ -10,7 +10,7 @@ public class KHQRUtil {
     private static String lastMD5 = null;
 
     private static final String BAKONG_ACCOUNT   = "ratanak_thai@bkrt"; // Your registered Bakong account (keep this)
-    private static final String MERCHANT_NAME    = "THAI RATANAK";
+    private static final String MERCHANT_NAME    = "Ratanak Thai";
     private static final String MERCHANT_CITY    = "Phnom Penh";
 
     // IMPORTANT: Replace these with REAL values provided by your acquiring bank / NBC after merchant registration
@@ -79,6 +79,7 @@ public class KHQRUtil {
             return null;
         }
     }
+
 
     public static String getLastGeneratedMD5() {
         return lastMD5;

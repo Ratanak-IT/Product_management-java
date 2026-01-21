@@ -37,6 +37,8 @@ public class ProductDAO implements IProductDAO {
             stmt.setBoolean(7, p.isStatus());
             stmt.setString(8, p.getDescription());
             stmt.executeUpdate();
+        }catch (IllegalArgumentException e){
+            System.out.println(e.getMessage());
         }
     }
 
@@ -95,37 +97,67 @@ public class ProductDAO implements IProductDAO {
     public void updateProduct(Product p) throws SQLException {
         // Validate product before update
         validateProduct(p);
-        if (p.getProductId() == null || p.getProductId() <= 0) throw new IllegalArgumentException("Invalid product ID for update");
 
         String sql = """
                 UPDATE product
-                SET product_code=?, product_name=?, category=?, price=?, cost_price=?, quantity=?, status=?, description=?
-                WHERE product_id=?
-                """;
+        SET product_name=?, category=?, price=?, cost_price=?, quantity=?, status=?, description=?
+        WHERE product_code=?
+        """;
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, p.getProductCode());
-            stmt.setString(2, p.getProductName());
-            stmt.setString(3, p.getCategory());
-            stmt.setDouble(4, p.getPrice());
-            stmt.setDouble(5, p.getCostPrice());
-            stmt.setInt(6, p.getQuantity());
-            stmt.setBoolean(7, p.isStatus());
-            stmt.setString(8, p.getDescription());
-            stmt.setInt(9, p.getProductId());
+            stmt.setString(1, p.getProductName());
+            stmt.setString(2, p.getCategory());
+            stmt.setDouble(3, p.getPrice());
+            stmt.setDouble(4, p.getCostPrice());
+            stmt.setInt(5, p.getQuantity());
+            stmt.setBoolean(6, p.isStatus());
+            stmt.setString(7, p.getDescription());
+            stmt.setString(8, p.getProductCode());
             stmt.executeUpdate();
         }
     }
+    @Override
+    public Product getProductByCode(String code) throws SQLException {
+
+        if (code == null || code.isEmpty()) {
+            throw new IllegalArgumentException("Product code cannot be empty");
+        }
+
+        String sql = "SELECT * FROM product WHERE product_code = ?";
+
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, code);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                if (rs.next()) {
+                    return mapResultSetToProduct(rs);
+                }
+
+                return null;
+            }
+        }
+    }
+
 
     @Override
-    public void deleteProduct(int productId) throws SQLException {
-        if (productId <= 0) throw new IllegalArgumentException("Invalid product ID");
+    public boolean deleteProduct(int productId) throws SQLException {
+
+        if (productId <= 0) {
+            throw new IllegalArgumentException("Invalid product ID");
+        }
 
         String sql = "DELETE FROM product WHERE product_id=?";
+
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+
             stmt.setInt(1, productId);
-            stmt.executeUpdate();
+
+            return stmt.executeUpdate() > 0;
         }
     }
+
+
 
     @Override
     public void updateStock(int productId, int quantitySold) throws SQLException {
@@ -170,20 +202,30 @@ public class ProductDAO implements IProductDAO {
 
     @Override
     public List<Product> searchByCategory(String category) throws SQLException {
-        if (category == null || category.isEmpty()) throw new IllegalArgumentException("Search category cannot be empty");
 
-        String sql = "SELECT * FROM product WHERE category LIKE ?";
+        if (category == null || category.trim().isEmpty()) {
+            throw new IllegalArgumentException("Search category cannot be empty");
+        }
+
+        String sql = "SELECT * FROM product WHERE category ILIKE ?";
+
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, "%" + category + "%");
+
+            stmt.setString(1, "%" + category.trim() + "%");
+
             try (ResultSet rs = stmt.executeQuery()) {
+
                 List<Product> list = new ArrayList<>();
+
                 while (rs.next()) {
                     list.add(mapResultSetToProduct(rs));
                 }
+
                 return list;
             }
         }
     }
+
 
     // Helper method to map ResultSet to Product object
     private Product mapResultSetToProduct(ResultSet rs) throws SQLException {

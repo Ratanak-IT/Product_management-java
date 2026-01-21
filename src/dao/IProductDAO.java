@@ -20,7 +20,8 @@ public interface IProductDAO {
     void updateProduct(Product p) throws SQLException;
 
     // Deletes a product by its ID
-    void deleteProduct(int productId) throws SQLException;
+    boolean deleteProduct(int productId) throws SQLException;
+
 
     // Updates the stock quantity after a sale and adjusts status if out of stock
     void updateStock(int productId, int quantitySold) throws SQLException;
@@ -33,4 +34,7 @@ public interface IProductDAO {
 
     // Counts the total number of products for pagination
     int countProducts() throws SQLException;
+    // Retrieves a product by its CODE (exact match)
+    Product getProductByCode(String code) throws SQLException;
+
 }
