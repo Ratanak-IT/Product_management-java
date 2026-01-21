@@ -32,9 +32,11 @@ public class SaleDAO implements ISaleDAO {
 
     @Override
     public Map<String, Double> totalRevenuePerProduct() throws SQLException {
-        String sql = "SELECT p.product_name, SUM(s.quantity * p.price - s.discount) AS total_revenue " +
-                "FROM sales s JOIN product p ON s.product_id = p.product_id " +
-                "GROUP BY p.product_name";
+        String sql =
+                "SELECT p.product_name, " +
+                        "SUM((p.price * s.quantity) - ((p.price * s.quantity) * s.discount / 100)) AS total_revenue " +
+                        "FROM sales s JOIN product p ON s.product_id = p.product_id " +
+                        "GROUP BY p.product_name";
         try (Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
             Map<String, Double> map = new LinkedHashMap<>();
@@ -47,9 +49,14 @@ public class SaleDAO implements ISaleDAO {
 
     @Override
     public Map<Date, Double> dailyProfit() throws SQLException {
-        String sql = "SELECT DATE(s.sale_date) AS sale_day, SUM((p.price - p.cost_price) * s.quantity - s.discount) AS profit " +
-                "FROM sales s JOIN product p ON s.product_id = p.product_id " +
-                "GROUP BY DATE(s.sale_date) ORDER BY sale_day";
+
+        String sql =
+                "SELECT DATE(s.sale_date) AS sale_day, " +
+                        "SUM(((p.price * s.quantity) - ((p.price * s.quantity) * s.discount / 100)) " +
+                        "- (p.cost_price * s.quantity)) AS profit " +
+                        "FROM sales s JOIN product p ON s.product_id = p.product_id " +
+                        "GROUP BY DATE(s.sale_date) ORDER BY sale_day";
+
         try (Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
             Map<Date, Double> map = new LinkedHashMap<>();

@@ -1,6 +1,7 @@
 package util;
 
 import model.Product;
+import model.Sale;
 import org.nocrala.tools.texttablefmt.BorderStyle;
 import org.nocrala.tools.texttablefmt.Table;
 

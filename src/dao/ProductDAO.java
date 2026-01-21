@@ -129,19 +129,25 @@ public class ProductDAO implements IProductDAO {
 
     @Override
     public void updateStock(int productId, int quantitySold) throws SQLException {
-        if (productId <= 0 || quantitySold <= 0) throw new IllegalArgumentException("Invalid product ID or quantity");
+        if (productId <= 0 || quantitySold <= 0) {
+            throw new IllegalArgumentException("Invalid product ID or quantity (must be positive)");
+        }
 
         String sql = """
-                UPDATE product
-                SET quantity = quantity - ?,
-                    status = CASE WHEN quantity - ? <= 0 THEN false ELSE true END
-                WHERE product_id = ?
-                """;
+        UPDATE product
+        SET quantity = quantity - ?,
+            status = CASE WHEN quantity - ? <= 0 THEN false ELSE true END
+        WHERE product_id = ?
+        """;
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, quantitySold);
             stmt.setInt(2, quantitySold);
             stmt.setInt(3, productId);
-            stmt.executeUpdate();
+            int rows = stmt.executeUpdate();
+
+            if (rows == 0) {
+                throw new SQLException("Product with ID " + productId + " not found or update failed");
+            }
         }
     }
 

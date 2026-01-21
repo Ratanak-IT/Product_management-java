@@ -1,5 +1,6 @@
 // App.java
 
+import kh.gov.nbc.bakong_khqr.model.IndividualInfo;
 import model.Product;
 import service.AuthService;
 import service.ProductServiceImpl;
@@ -20,13 +21,15 @@ public class App {
     private static boolean currentSortAsc = true;
 
     public static void main(String[] args) {
+
         System.out.println("=====================================");
         System.out.println("   Product & Sales Management System  ");
         System.out.println("=====================================");
 
+        System.out.println();
         // ─── Login loop ───
         while (!AuthService.isLoggedIn()) {
-            System.out.println("\n=== LOGIN ===");
+            System.out.println("\n===== LOGIN =====");
             System.out.print("Username: ");
             String username = sc.nextLine().trim();
             System.out.print("Password: ");
@@ -321,7 +324,7 @@ public class App {
             return;
         }
 
-        System.out.print("Discount ($) : ");
+        System.out.print("Discount (%) : ");
         double disc = safeReadDouble(-1);
         if (disc < 0) {
             System.out.println("× Discount cannot be negative");

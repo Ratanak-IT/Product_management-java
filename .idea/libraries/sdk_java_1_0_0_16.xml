@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="sdk-java-1.0.0.16">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/../../../sdk-java-1.0.0.16.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
